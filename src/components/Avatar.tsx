@@ -1,9 +1,17 @@
-function Avatar() {
+import { cn } from '../utils';
+
+type Size = 'sm' | 'lg';
+
+function Avatar({ size, className }: { size: Size; className?: string }) {
   return (
     <img
       src="/test_pfp.png"
-      alt="pfp"
-      className="h-8 w-8 object-cover overflow-hidden rounded-full"
+      alt=""
+      className={cn(
+        'block shrink-0 border border-strong object-cover',
+        size === 'sm' ? 'size-[30px]' : 'size-[42px]',
+        className,
+      )}
     />
   );
 }
