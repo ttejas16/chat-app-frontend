@@ -5,6 +5,7 @@ type Size = 'sm' | 'lg';
 function Avatar({ size, className }: { size: Size; className?: string }) {
   return (
     <img
+      draggable={false}
       src="/test_pfp.png"
       alt=""
       className={cn(

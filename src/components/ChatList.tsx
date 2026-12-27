@@ -42,7 +42,7 @@ export default function ChatList({
                 Messages
               </h1>
               <span className="font-mono text-sm leading-normal text-muted">
-                06
+                {rooms.length}
               </span>
             </div>
             <div className="overflow-y-auto">

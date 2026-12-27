@@ -60,7 +60,7 @@ export default function ReceivedInvites({
             <p className="mt-2 text-sm leading-relaxed text-foreground">
               Invitations waiting for your response.
             </p>
-            <ul className="mt-6 flex max-h-[60dvh] flex-col divide-y divide-border overflow-y-auto border-y border-border">
+            <ul className="mt-6 flex max-h-[60dvh] flex-col divide-y divide-border overflow-y-auto border-1 border-border">
               {(data.invites ?? []).map(
                 (invite: {
                   id: string;
@@ -121,8 +121,8 @@ export default function ReceivedInvites({
                 ),
               )}
               {!data?.invites?.length && (
-                <span className="py-2 text-sm text-muted">
-                  No invites yet...
+                <span className="px-4 py-4 text-sm text-muted ">
+                  Nothing to see here...
                 </span>
               )}
             </ul>

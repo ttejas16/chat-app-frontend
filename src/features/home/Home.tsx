@@ -204,9 +204,9 @@ export default function Home() {
         aria-label="Conversation with Tejas Jagtap"
       >
         {!activeChat && (
-          <p className="text-sm text-muted px-3 py-2">Nothing to see yet..</p>
+          <p className="text-muted px-3 py-2 h-screen flex justify-center items-center">Keep talking...</p>
         )}
-        {activeChat && <ActiveChat room={activeChat} />}
+        {activeChat && <ActiveChat room={activeChat} setActiveChat={setActiveChat}/>}
       </section>
     </main>
   );

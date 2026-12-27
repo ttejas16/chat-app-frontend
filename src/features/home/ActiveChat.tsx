@@ -7,11 +7,12 @@ import Avatar from '../../components/Avatar';
 import type { Room } from '../../components/ChatList';
 import MessageBubble from '../../components/MessageBubble';
 import Button from '../../components/Button';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { socket } from '../../api/socket';
 import { useUser } from '../../hooks/useAuth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getMessages } from '../../api/room.api';
+import { XIcon } from '@phosphor-icons/react';
 
 export type Message = {
   content: string;
@@ -20,9 +21,16 @@ export type Message = {
   userName: string;
 };
 
-export default function ActiveChat({ room }: { room: Room }) {
+export default function ActiveChat({
+  room,
+  setActiveChat,
+}: {
+  room: Room;
+  setActiveChat: React.Dispatch<React.SetStateAction<Room | null>>;
+}) {
   const { user } = useUser();
   const [message, setMessage] = useState('');
+  const anchorRef = useRef<HTMLDivElement | null>(null);
 
   const queryClient = useQueryClient();
   const { isLoading, data } = useQuery({
@@ -54,6 +62,14 @@ export default function ActiveChat({ room }: { room: Room }) {
   );
 
   useEffect(() => {
+    if (!anchorRef.current || isLoading) return;
+
+    // if (messages[messages.length - 1]?.userId !== user.id) return;
+
+    anchorRef.current.scrollIntoView({ behavior: 'instant' });
+  }, [messages.length, isLoading, user]);
+
+  useEffect(() => {
     socket.emit('join-room', room.id);
 
     socket.on('message', messageEventHandler);
@@ -75,7 +91,7 @@ export default function ActiveChat({ room }: { room: Room }) {
           <p className="text-sm text-muted">Doing good...</p>
         </div>
         <span className="ml-auto flex items-center gap-4 font-mono text-xs leading-normal tracking-wide text-muted max-[1100px]:hidden">
-          DIRECT MESSAGE <ArrowUpRight size={14} aria-hidden="true" />
+          <Button onClick={() => setActiveChat(null)} icon={XIcon} title="close chat" />
         </span>
       </header>
       <div
@@ -95,6 +111,7 @@ export default function ActiveChat({ room }: { room: Room }) {
               alignment={m.userId === user.id ? 'right' : 'left'}
             />
           ))}
+        <div ref={anchorRef}></div>
       </div>
       <form
         onSubmit={(e) => {
@@ -105,7 +122,7 @@ export default function ActiveChat({ room }: { room: Room }) {
             content: message,
             userId: user.id,
             roomId: room.id,
-            userName: user.name
+            userName: user.name,
           });
           setMessage('');
         }}
@@ -116,7 +133,7 @@ export default function ActiveChat({ room }: { room: Room }) {
           onChange={(e) => setMessage(e.target.value)}
           type="text"
           aria-label="Message"
-          placeholder="Write a message..."
+          placeholder="Send a message..."
           className="min-w-0 flex-1 border-0 bg-transparent px-2 py-0 text-sm text-foreground outline-none placeholder:text-muted max-[700px]:pl-1"
         />
         <Button
