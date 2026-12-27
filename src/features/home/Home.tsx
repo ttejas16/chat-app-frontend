@@ -1,30 +1,60 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import SettingsModal from '../../components/SettingsModal';
 import Modal from '../../components/Modal';
 import Avatar from '../../components/Avatar';
 import Button from '../../components/Button';
 import {
-  ArrowUpRight,
   Gear,
-  BellRinging,
-  ImageIcon,
   PaperPlaneRight,
-  At,
-  Check,
-  X,
   EnvelopeSimpleIcon,
 } from '@phosphor-icons/react/dist/ssr';
-import MessageBubble from '../../components/MessageBubble';
 import useTheme from '../../components/theme';
-import ChatList from '../../components/ChatList';
-import { AtIcon, EnvelopeIcon, Mailbox } from '@phosphor-icons/react';
+import ChatList, { type Room } from '../../components/ChatList';
+import { AtIcon } from '@phosphor-icons/react';
+import ReceivedInvites from './ReceivedInvites';
+import { useMutation } from '@tanstack/react-query';
+import { sendInvite } from '../../api/invite.api';
+import { useToast } from '../../components/toast';
+import { useUser } from '../../hooks/useAuth';
+import { socket } from '../../api/socket';
+import ActiveChat from './ActiveChat';
 
 export default function Home() {
+  const [activeChat, setActiveChat] = useState<Room | null>(null);
+  const { user } = useUser();
   const [visible, setVisible] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
-  const [receivedInvitesVisible, setReceivedInvitesVisible] = useState(false);
-
   const { theme, accent, setTheme, setAccent } = useTheme();
+  const [receivedInvitesVisible, setReceivedInvitesVisible] = useState(false);
+  const [inviteData, setInviteData] = useState({
+    email: '',
+    inviteMessage: '',
+  });
+  const { toast } = useToast();
+
+  const sendInviteMutation = useMutation({
+    mutationFn: sendInvite,
+    onSuccess: (data) => {
+      setInviteData({ email: '', inviteMessage: '' });
+      toast({ type: 'info', msg: data.msg });
+    },
+    onError: (e) => {
+      toast({ type: 'danger', msg: e.message });
+    },
+  });
+
+  useEffect(() => {
+    socket.auth = {
+      ...socket.auth,
+      userId: user.id,
+    };
+
+    socket.connect();
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [user]);
 
   return (
     <main className="grid h-dvh grid-cols-[380px_minmax(0,1fr)] overflow-hidden max-[1100px]:grid-cols-[310px_minmax(0,1fr)] max-[700px]:grid-cols-[64px_minmax(0,1fr)]">
@@ -47,7 +77,16 @@ export default function Home() {
         </p>
         <form
           className="mt-8 flex flex-col gap-5"
-          onSubmit={(event) => event.preventDefault()}
+          onSubmit={(e) => {
+            e.preventDefault();
+            sendInviteMutation.mutate({
+              email: inviteData.email,
+              inviteMessage:
+                inviteData.inviteMessage.length > 0
+                  ? inviteData.inviteMessage
+                  : null,
+            });
+          }}
         >
           <label
             className="flex flex-col gap-2 text-sm font-medium"
@@ -55,6 +94,10 @@ export default function Home() {
           >
             Email address
             <input
+              value={inviteData.email}
+              onChange={(e) =>
+                setInviteData({ ...inviteData, email: e.target.value })
+              }
               id="invite-email"
               name="email"
               type="email"
@@ -70,6 +113,10 @@ export default function Home() {
           >
             Invite message
             <textarea
+              value={inviteData.inviteMessage}
+              onChange={(e) =>
+                setInviteData({ ...inviteData, inviteMessage: e.target.value })
+              }
               id="invite-message"
               name="message"
               rows={4}
@@ -78,75 +125,19 @@ export default function Home() {
             />
           </label>
           <Button
+            disabled={sendInviteMutation.isPending}
             type="submit"
             text="Send invite"
             icon={PaperPlaneRight}
-            className="mt-2 w-full bg-accent px-6 text-sm font-medium text-on-accent hover:bg-accent-hover hover:text-on-accent"
+            className="mt-2 w-full bg-accent px-6 text-sm font-medium text-on-accent hover:bg-accent-hover hover:text-on-accent disabled:cursor-not-allowed disabled:opacity-50"
           />
         </form>
       </Modal>
 
-      <Modal
-        label="Received invites"
+      <ReceivedInvites
         visible={receivedInvitesVisible}
         onClose={() => setReceivedInvitesVisible(false)}
-      >
-        <h2 className="text-2xl font-medium tracking-tight">
-          Received invites
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-foreground">
-          Invitations waiting for your response.
-        </p>
-        <ul className="mt-6 flex max-h-[60dvh] flex-col divide-y divide-border overflow-y-auto border-y border-border">
-          {[
-            {
-              name: 'Tejas Jagtap',
-              message:
-                'Hey, join me for a conversation. Would be great to catch up and share what we have been working on lately.',
-            },
-            {
-              name: 'Tejas Jagtap',
-              message:
-                'I would like to invite you to our group chat. We use it to share updates and keep everyone in the loop.',
-            },
-            {
-              name: 'Tejas Jagtap',
-              message: 'Join me here when you have a moment!',
-            },
-          ].map((invite, index) => (
-            <li key={index} className="flex min-w-0 items-center gap-3 py-4">
-              <Avatar size="lg" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-foreground">
-                  {invite.name}
-                </p>
-                <p
-                  className="truncate text-sm text-foreground"
-                  title={invite.message}
-                >
-                  {invite.message}
-                </p>
-              </div>
-              <div className="flex shrink-0">
-                <Button
-                  icon={Check}
-                  iconProps={{ size: 20, weight: 'bold' }}
-                  className="text-green-500 hover:bg-green-950 hover:text-green-400"
-                  aria-label={`Accept invite from ${invite.name}`}
-                  title="Accept invite"
-                />
-                <Button
-                  icon={X}
-                  iconProps={{ size: 20, weight: 'bold' }}
-                  className="text-red-500 hover:bg-red-950 hover:text-red-400"
-                  aria-label={`Reject invite from ${invite.name}`}
-                  title="Reject invite"
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Modal>
+      />
 
       <section
         className="grid grid-cols-[64px_minmax(0,1fr)] grid-rows-[92px_minmax(0,1fr)] border-r border-border max-[1100px]:grid-cols-[52px_minmax(0,1fr)] max-[700px]:grid-cols-[64px] max-[700px]:grid-rows-[76px_minmax(0,1fr)]"
@@ -205,57 +196,17 @@ export default function Home() {
             />
           </div>
         </aside>
-        <ChatList />
+        <ChatList activeChat={activeChat} setActiveChat={setActiveChat} />
       </section>
 
       <section
         className="grid min-h-0 min-w-0 grid-rows-[92px_minmax(0,1fr)_88px] max-[700px]:grid-rows-[76px_minmax(0,1fr)_76px]"
         aria-label="Conversation with Tejas Jagtap"
       >
-        <header className="flex items-center gap-[15px] border-b border-border px-9 max-[1100px]:px-6 max-[700px]:gap-3 max-[700px]:px-4">
-          <Avatar size="lg" />
-          <div>
-            <h2 className="mb-[7px] text-base font-semibold tracking-tight">
-              Tejas Jagtap
-            </h2>
-            <p className="text-sm text-muted">Doing good...</p>
-          </div>
-          <span className="ml-auto flex items-center gap-4 font-mono text-xs leading-normal tracking-wide text-muted max-[1100px]:hidden">
-            DIRECT MESSAGE <ArrowUpRight size={14} aria-hidden="true" />
-          </span>
-        </header>
-        <div
-          className="flex flex-col gap-[27px] overflow-y-auto px-11 pt-7 pb-10 min-[1600px]:px-[7%] max-[1100px]:p-6 max-[700px]:gap-[22px] max-[700px]:px-4 max-[700px]:py-[22px]"
-          aria-label="Messages"
-        >
-          <div className="mb-[5px] flex justify-between gap-4 border-b border-border pb-5 font-mono text-xs leading-normal tracking-wide text-muted">
-            <span>TEJAS JAGTAP / YOU</span>
-            <span className="max-[700px]:hidden">CONVERSATION</span>
-          </div>
-          {Array.from({ length: 44 }, (_, i) => (
-            <MessageBubble key={i} alignment={i % 2 === 0 ? 'left' : 'right'} />
-          ))}
-        </div>
-        <div className="flex items-stretch gap-3 border-t border-border bg-panel py-[17px] pr-6 pl-9 max-[700px]:gap-0.5 max-[700px]:px-2.5 max-[700px]:py-3">
-          <input
-            type="text"
-            aria-label="Message"
-            placeholder="Write a message..."
-            className="min-w-0 flex-1 border-0 bg-transparent px-2 py-0 text-sm text-foreground outline-none placeholder:text-muted max-[700px]:pl-1"
-          />
-          <Button
-            icon={ImageIcon}
-            className="w-[52px] text-secondary max-[700px]:min-w-[38px] max-[700px]:w-[38px] max-[700px]:p-[9px]"
-            aria-label="Attach an image"
-            title="Attach an image"
-          />
-          <Button
-            icon={PaperPlaneRight}
-            className="w-[54px] bg-accent text-on-accent hover:bg-accent-hover hover:text-on-accent max-[700px]:min-w-[38px] max-[700px]:w-[38px] max-[700px]:p-[9px]"
-            aria-label="Send message"
-            title="Send message"
-          />
-        </div>
+        {!activeChat && (
+          <p className="text-sm text-muted px-3 py-2">Nothing to see yet..</p>
+        )}
+        {activeChat && <ActiveChat room={activeChat} />}
       </section>
     </main>
   );

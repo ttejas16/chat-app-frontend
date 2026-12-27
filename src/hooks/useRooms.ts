@@ -5,5 +5,6 @@ export function useRooms() {
   return useQuery({
     queryKey: ["rooms"],
     queryFn: () => getRooms(),
+    refetchOnWindowFocus: false
   })
 }

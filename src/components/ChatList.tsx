@@ -3,13 +3,37 @@ import ChatRow from './ChatRow';
 import { useRooms } from '../hooks/useRooms';
 import Skeleton from './Skeleton';
 
-export default function ChatList() {
+export type Room = {
+  id: string;
+  isGroup: boolean;
+  roomName: string | null;
+  targetUserId: null;
+  avatar: null;
+  lastMessage:
+    | {
+        content: string;
+        user: {
+          id: string;
+          userName: string;
+        };
+      }
+    | null
+    | undefined;
+};
+
+export default function ChatList({
+  activeChat,
+  setActiveChat,
+}: {
+  activeChat: Room | null;
+  setActiveChat: React.Dispatch<React.SetStateAction<Room | null>>;
+}) {
   const { data, isLoading } = useRooms();
-  console.log(data);
+  const rooms: Room[] = data?.rooms ?? [];
   return (
     <>
       {isLoading ? (
-        <Skeleton length={5}/>
+        <Skeleton length={5} />
       ) : (
         <>
           <div className="flex min-h-0 min-w-0 flex-col max-[700px]:hidden">
@@ -22,9 +46,19 @@ export default function ChatList() {
               </span>
             </div>
             <div className="overflow-y-auto">
-              {Array.from({ length: 6 }, (_, i) => (
-                <ChatRow key={i} active={i === 0} />
-              ))}
+              {rooms.map((r, i) => {
+                return (
+                  <ChatRow
+                    onClick={() => setActiveChat(r)}
+                    key={r.id}
+                    active={activeChat?.id == r.id}
+                    room={r}
+                  />
+                );
+              })}
+              {rooms.length == 0 && (
+                <p className="px-3 py-2 text-sm">No chats...</p>
+              )}
             </div>
             <div className="mt-auto flex items-center justify-between gap-2 p-6 font-mono text-xs leading-normal tracking-wide text-muted max-[1100px]:px-4 max-[1100px]:py-5">
               <span>STAY IN THE CONVERSATION.</span>
